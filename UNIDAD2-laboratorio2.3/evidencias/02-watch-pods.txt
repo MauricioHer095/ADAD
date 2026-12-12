@@ -1,0 +1,31 @@
+NAME                                 READY   STATUS    RESTARTS      AGE
+inventory-service-6c4f57bc55-7j7tr   1/1     Running   1 (27s ago)   13h
+inventory-service-6c4f57bc55-lr9fn   1/1     Running   1 (27s ago)   13h
+inventory-service-756f58b6f9-mrq96   0/1     Pending   0             0s
+inventory-service-756f58b6f9-mrq96   0/1     Pending   0             0s
+inventory-service-756f58b6f9-mrq96   0/1     ContainerCreating   0             0s
+inventory-service-756f58b6f9-mrq96   0/1     ContainerCreating   0             1s
+inventory-service-756f58b6f9-mrq96   0/1     Running             0             1s
+inventory-service-756f58b6f9-mrq96   0/1     Running             0             3s
+inventory-service-756f58b6f9-mrq96   0/1     Running             0             11s
+inventory-service-756f58b6f9-mrq96   1/1     Running             0             11s
+inventory-service-6c4f57bc55-lr9fn   1/1     Terminating         1 (40s ago)   13h
+inventory-service-6c4f57bc55-lr9fn   1/1     Terminating         1 (41s ago)   13h
+inventory-service-756f58b6f9-knd7b   0/1     Pending             0             0s
+inventory-service-756f58b6f9-knd7b   0/1     Pending             0             0s
+inventory-service-756f58b6f9-knd7b   0/1     ContainerCreating   0             0s
+inventory-service-756f58b6f9-knd7b   0/1     ContainerCreating   0             0s
+inventory-service-756f58b6f9-knd7b   0/1     Running             0             1s
+inventory-service-6c4f57bc55-lr9fn   0/1     Error               1 (42s ago)   13h
+inventory-service-6c4f57bc55-lr9fn   0/1     Error               1 (43s ago)   13h
+inventory-service-6c4f57bc55-lr9fn   0/1     Error               1 (43s ago)   13h
+inventory-service-6c4f57bc55-lr9fn   0/1     Error               1 (43s ago)   13h
+inventory-service-756f58b6f9-knd7b   0/1     Running             0             3s
+inventory-service-756f58b6f9-knd7b   0/1     Running             0             10s
+inventory-service-756f58b6f9-knd7b   1/1     Running             0             10s
+inventory-service-6c4f57bc55-7j7tr   1/1     Terminating         1 (51s ago)   13h
+inventory-service-6c4f57bc55-7j7tr   1/1     Terminating         1 (52s ago)   13h
+inventory-service-6c4f57bc55-7j7tr   0/1     Error               1 (53s ago)   13h
+inventory-service-6c4f57bc55-7j7tr   0/1     Error               1 (53s ago)   13h
+inventory-service-6c4f57bc55-7j7tr   0/1     Error               1 (53s ago)   13h
+inventory-service-6c4f57bc55-7j7tr   0/1     Error               1 (53s ago)   13h

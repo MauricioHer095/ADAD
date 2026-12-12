@@ -1,0 +1,638 @@
+﻿**********************
+Inicio de la transcripción de Windows PowerShell
+Hora de inicio: 20261207215040
+Nombre de usuario: LAPTOP-D2AB9LR0\Mauricio
+Usuario RunAs: LAPTOP-D2AB9LR0\Mauricio
+Nombre de la configuración: 
+Máquina: LAPTOP-D2AB9LR0 (Microsoft Windows NT 10.0.26300.0)
+Aplicación host: powershell -NoProfile -ExecutionPolicy Bypass -File C:\Users\Lenovo\OneDrive\Documentos\Escuela\Arquitectura de Despliegue de Alta Disponibilidad\ADAD\u2-kubernetes\02-laboratorio\entrega-lab-2.3\scripts\ejecutar-lab-2.3.ps1
+Id. de proceso: 23596
+PSVersion: 5.1.26100.10068
+PSEdition: Desktop
+PSCompatibleVersions: 1.0, 2.0, 3.0, 4.0, 5.0, 5.1.26100.10068
+BuildVersion: 10.0.26100.10068
+CLRVersion: 4.0.30319.42000
+WSManStackVersion: 3.0
+PSRemotingProtocolVersion: 2.3
+SerializationVersion: 1.1.0.1
+**********************
+Laboratorio 2.3 - Configuracion externa y escalamiento automatico
+Fecha: 2026-12-07 21:50:40
+
+==================== PRERREQUISITOS Y PUNTO DE PARTIDA ====================
+PS> docker info --format "Docker Engine {{.ServerVersion}}"
+Docker Engine 29.2.1
+
+
+PS> minikube start --driver=docker --cpus=2 --memory=4096
+* minikube v1.39.0 en Microsoft Windows 11 Home Single Language 26H2
+* Using the docker driver based on existing profile
+* Starting "minikube" primary control-plane node in "minikube" cluster
+* Pulling base image v0.0.51 ...
+* Preparando Kubernetes v1.37.0 en containerd 2.3.4...
+* Verifying Kubernetes components...
+  - Using image gcr.io/k8s-minikube/storage-provisioner:v5
+* Complementos habilitados: storage-provisioner, default-storageclass
+
+! C:\Program Files\Docker\Docker\resources\bin\kubectl.exe is version 1.34.1, which may have incompatibilities with Kubernetes 1.37.0.
+  - Want kubectl v1.37.0? Try 'minikube kubectl -- get pods -A'
+* Done! kubectl is now configured to use "minikube" cluster and "default" namespace by default
+
+
+PS> kubectl version --client
+Client Version: v1.34.1
+Kustomize Version: v5.7.1
+
+PS> minikube version
+minikube version: v1.39.0
+commit: 7a9f6a841470a207de8cf4bafcccee0969d8ba10
+
+PS> java -version
+java version "25.0.2" 2026-01-20 LTS
+Java(TM) SE Runtime Environment (build 25.0.2+10-LTS-69)
+Java HotSpot(TM) 64-Bit Server VM (build 25.0.2+10-LTS-69, mixed mode, sharing)
+
+PS> mvn -version
+Apache Maven 3.9.14 (996c630dbc656c76214ce58821dcc58be960875b)
+Maven home: C:\apache-maven-3.9.14
+Java version: 25.0.2, vendor: Oracle Corporation, runtime: C:\Program Files\Java\jdk-25.0.2
+Default locale: es_MX, platform encoding: UTF-8
+OS name: "windows 11", version: "10.0", arch: "amd64", family: "windows"
+
+
+
+
+PS> kubectl get deployment inventory-service
+NAME                READY   UP-TO-DATE   AVAILABLE   AGE
+inventory-service   0/2     2            0           13h
+
+PS> kubectl get deployment catalog-service
+NAME              READY   UP-TO-DATE   AVAILABLE   AGE
+catalog-service   0/1     1            0           22h
+
+
+==================== PASO 1 - ConfigMap y Secret ====================
+PS> Get-Content k8s\config-secrets.yaml
+apiVersion: v1
+kind: ConfigMap
+metadata:
+  name: inventory-config
+  labels:
+    app: inventory-service
+data:
+  APP_ENVIRONMENT: "production-k8s"
+  INVENTORY_DB_HOST: "db.acme.local"
+  LOG_LEVEL: "INFO"
+---
+apiVersion: v1
+kind: Secret
+metadata:
+  name: inventory-secrets
+  labels:
+    app: inventory-service
+type: Opaque
+stringData:
+  # stringData convierte a base64 automáticamente
+  DB_PASSWORD: "ProdSecure2026!"
+  API_KEY_EXTERNAL: "sk_live_abc123def456"
+
+PS> kubectl apply -f k8s\config-secrets.yaml
+configmap/inventory-config created
+secret/inventory-secrets created
+
+PS> kubectl get configmap inventory-config
+NAME               DATA   AGE
+inventory-config   3      1s
+
+PS> kubectl get secret inventory-secrets
+NAME                TYPE     DATA   AGE
+inventory-secrets   Opaque   2      1s
+
+PS> kubectl get configmap,secret
+NAME                         DATA   AGE
+configmap/inventory-config   3      1s
+configmap/kube-root-ca.crt   1      21d
+
+NAME                       TYPE     DATA   AGE
+secret/inventory-secrets   Opaque   2      1s
+
+PS> kubectl describe configmap inventory-config   (extra)
+Name:         inventory-config
+Namespace:    default
+Labels:       app=inventory-service
+Annotations:  <none>
+
+Data
+====
+APP_ENVIRONMENT:
+----
+production-k8s
+
+INVENTORY_DB_HOST:
+----
+db.acme.local
+
+LOG_LEVEL:
+----
+INFO
+
+
+BinaryData
+====
+
+Events:  <none>
+
+Extra - base64 NO es cifrado:
+  kubectl get secret inventory-secrets -o jsonpath='{.data.DB_PASSWORD}'  ->  UHJvZFNlY3VyZTIwMjYh
+  decodificado  ->  ProdSecure2026!
+
+
+==================== PASO 2 - Inyectar ConfigMap y Secret en el Deployment ====================
+PS> Select-String "env:|configMapKeyRef|secretKeyRef|- name:" k8s\deployment-service.yaml   (lo que cambio en el YAML)
+25:      - name: inventory-service
+33:        env:
+34:        - name: APP_ENVIRONMENT
+36:            configMapKeyRef:
+39:        - name: INVENTORY_DB_HOST
+41:            configMapKeyRef:
+44:        - name: LOG_LEVEL
+46:            configMapKeyRef:
+49:        - name: DB_PASSWORD
+51:            secretKeyRef:
+
+PS> kubectl apply -f k8s\deployment-service.yaml
+deployment.apps/inventory-service configured
+service/inventory-service unchanged
+
+PS> kubectl rollout status deployment/inventory-service --timeout=300s
+Waiting for deployment "inventory-service" rollout to finish: 1 out of 2 new replicas have been updated...
+Waiting for deployment "inventory-service" rollout to finish: 1 out of 2 new replicas have been updated...
+Waiting for deployment "inventory-service" rollout to finish: 1 out of 2 new replicas have been updated...
+Waiting for deployment "inventory-service" rollout to finish: 1 old replicas are pending termination...
+Waiting for deployment "inventory-service" rollout to finish: 1 old replicas are pending termination...
+Waiting for deployment "inventory-service" rollout to finish: 1 old replicas are pending termination...
+deployment "inventory-service" successfully rolled out
+
+PS> kubectl get pods -l app=inventory-service --watch   (salida capturada en segundo plano)
+NAME                                 READY   STATUS    RESTARTS      AGE
+inventory-service-6c4f57bc55-7j7tr   1/1     Running   1 (27s ago)   13h
+inventory-service-6c4f57bc55-lr9fn   1/1     Running   1 (27s ago)   13h
+inventory-service-756f58b6f9-mrq96   0/1     Pending   0             0s
+inventory-service-756f58b6f9-mrq96   0/1     Pending   0             0s
+inventory-service-756f58b6f9-mrq96   0/1     ContainerCreating   0             0s
+inventory-service-756f58b6f9-mrq96   0/1     ContainerCreating   0             1s
+inventory-service-756f58b6f9-mrq96   0/1     Running             0             1s
+inventory-service-756f58b6f9-mrq96   0/1     Running             0             3s
+inventory-service-756f58b6f9-mrq96   0/1     Running             0             11s
+inventory-service-756f58b6f9-mrq96   1/1     Running             0             11s
+inventory-service-6c4f57bc55-lr9fn   1/1     Terminating         1 (40s ago)   13h
+inventory-service-6c4f57bc55-lr9fn   1/1     Terminating         1 (41s ago)   13h
+inventory-service-756f58b6f9-knd7b   0/1     Pending             0             0s
+inventory-service-756f58b6f9-knd7b   0/1     Pending             0             0s
+inventory-service-756f58b6f9-knd7b   0/1     ContainerCreating   0             0s
+inventory-service-756f58b6f9-knd7b   0/1     ContainerCreating   0             0s
+inventory-service-756f58b6f9-knd7b   0/1     Running             0             1s
+inventory-service-6c4f57bc55-lr9fn   0/1     Error               1 (42s ago)   13h
+inventory-service-6c4f57bc55-lr9fn   0/1     Error               1 (43s ago)   13h
+inventory-service-6c4f57bc55-lr9fn   0/1     Error               1 (43s ago)   13h
+inventory-service-6c4f57bc55-lr9fn   0/1     Error               1 (43s ago)   13h
+inventory-service-756f58b6f9-knd7b   0/1     Running             0             3s
+inventory-service-756f58b6f9-knd7b   0/1     Running             0             10s
+inventory-service-756f58b6f9-knd7b   1/1     Running             0             10s
+inventory-service-6c4f57bc55-7j7tr   1/1     Terminating         1 (51s ago)   13h
+inventory-service-6c4f57bc55-7j7tr   1/1     Terminating         1 (52s ago)   13h
+inventory-service-6c4f57bc55-7j7tr   0/1     Error               1 (53s ago)   13h
+inventory-service-6c4f57bc55-7j7tr   0/1     Error               1 (53s ago)   13h
+inventory-service-6c4f57bc55-7j7tr   0/1     Error               1 (53s ago)   13h
+inventory-service-6c4f57bc55-7j7tr   0/1     Error               1 (53s ago)   13h
+
+PS> kubectl get pods -l app=inventory-service
+NAME                                 READY   STATUS    RESTARTS   AGE
+inventory-service-756f58b6f9-knd7b   1/1     Running   0          16s
+inventory-service-756f58b6f9-mrq96   1/1     Running   0          28s
+
+
+==================== PASO 3 - Verificar las variables dentro del Pod ====================
+PS> kubectl exec $POD_NAME -- env | Select-String "APP_|LOG_|DB_"   (inventory-service-756f58b6f9-knd7b)
+JAVA_APP_JAR=/deployments/quarkus-run.jar
+APP_ENVIRONMENT=production-k8s
+INVENTORY_DB_HOST=db.acme.local
+LOG_LEVEL=INFO
+DB_PASSWORD=ProdSecure2026!
+CATALOG_SERVICE_PORT_8080_TCP_ADDR=10.110.186.96
+CATALOG_SERVICE_PORT_8080_TCP_PROTO=tcp
+CATALOG_SERVICE_SERVICE_HOST=10.110.186.96
+CATALOG_SERVICE_SERVICE_PORT=8080
+CATALOG_SERVICE_SERVICE_PORT_HTTP=8080
+CATALOG_SERVICE_PORT=tcp://10.110.186.96:8080
+CATALOG_SERVICE_PORT_8080_TCP=tcp://10.110.186.96:8080
+CATALOG_SERVICE_PORT_8080_TCP_PORT=8080
+
+
+==================== PASO 4 - Metrics Server ====================
+PS> minikube addons enable metrics-server
+* metrics-server is an addon maintained by Kubernetes. For any concerns contact minikube on GitHub.
+You can view the list of minikube maintainers at: https://github.com/kubernetes/minikube/blob/master/OWNERS
+  - Using image registry.k8s.io/metrics-server/metrics-server:v0.9.0
+* The 'metrics-server' addon is enabled
+
+Esperando a que Metrics Server entregue metricas (puede tardar 1-2 min)...
+PS> kubectl get pods -n kube-system | Select-String "metrics-server"
+metrics-server-768f9f6999-vwb7s    1/1     Running   0               79s
+
+PS> kubectl top pods
+NAME                                 CPU(cores)   MEMORY(bytes)
+catalog-service-bc966789d-68zq6      5m           112Mi
+core-demo-quarkus-dddcfc8fb-2mbk6    1m           62Mi
+core-demo-quarkus-dddcfc8fb-mslst    1m           64Mi
+inventory-service-756f58b6f9-knd7b   5m           75Mi
+inventory-service-756f58b6f9-mrq96   5m           74Mi
+
+
+==================== PASO 5 - Horizontal Pod Autoscaler ====================
+PS> Get-Content k8s\hpa.yaml
+apiVersion: autoscaling/v2
+kind: HorizontalPodAutoscaler
+metadata:
+  name: inventory-hpa
+spec:
+  scaleTargetRef:
+    apiVersion: apps/v1
+    kind: Deployment
+    name: inventory-service
+  minReplicas: 2
+  maxReplicas: 6
+  metrics:
+  - type: Resource
+    resource:
+      name: cpu
+      target:
+        type: Utilization
+        averageUtilization: 50  # Escala cuando CPU > 50% del request (100m)
+
+PS> kubectl apply -f k8s\hpa.yaml
+horizontalpodautoscaler.autoscaling/inventory-hpa created
+
+Esperando a que el HPA lea la CPU (TARGETS deja de decir <unknown>)...
+PS> kubectl get hpa inventory-hpa
+NAME            REFERENCE                      TARGETS       MINPODS   MAXPODS   REPLICAS   AGE
+inventory-hpa   Deployment/inventory-service   cpu: 5%/50%   2         6         2          0s
+
+
+==================== PASO 6 - Generar carga y observar el escalamiento ====================
+PS> kubectl create -f k8s\load-generator.yaml
+pod/inventory-load-gen created
+
+PS> kubectl wait --for=condition=Ready pod/inventory-load-gen --timeout=90s
+pod/inventory-load-gen condition met
+
+PS> kubectl top pods -l app=inventory-service
+NAME                                 CPU(cores)   MEMORY(bytes)
+inventory-service-756f58b6f9-knd7b   5m           75Mi
+inventory-service-756f58b6f9-mrq96   5m           74Mi
+
+PS> kubectl get hpa inventory-hpa
+NAME            REFERENCE                      TARGETS       MINPODS   MAXPODS   REPLICAS   AGE
+inventory-hpa   Deployment/inventory-service   cpu: 5%/50%   2         6         2          26s
+
+PS> kubectl top pods -l app=inventory-service
+NAME                                 CPU(cores)   MEMORY(bytes)
+inventory-service-756f58b6f9-knd7b   5m           75Mi
+inventory-service-756f58b6f9-mrq96   5m           74Mi
+
+PS> kubectl get hpa inventory-hpa
+NAME            REFERENCE                      TARGETS       MINPODS   MAXPODS   REPLICAS   AGE
+inventory-hpa   Deployment/inventory-service   cpu: 5%/50%   2         6         2          48s
+
+PS> kubectl top pods -l app=inventory-service
+NAME                                 CPU(cores)   MEMORY(bytes)
+inventory-service-756f58b6f9-knd7b   145m         99Mi
+inventory-service-756f58b6f9-mrq96   181m         108Mi
+
+PS> kubectl get hpa inventory-hpa
+NAME            REFERENCE                      TARGETS         MINPODS   MAXPODS   REPLICAS   AGE
+inventory-hpa   Deployment/inventory-service   cpu: 163%/50%   2         6         2          70s
+
+PS> kubectl top pods -l app=inventory-service
+NAME                                 CPU(cores)   MEMORY(bytes)
+inventory-service-756f58b6f9-knd7b   145m         99Mi
+inventory-service-756f58b6f9-mrq96   181m         108Mi
+
+PS> kubectl get hpa inventory-hpa
+NAME            REFERENCE                      TARGETS         MINPODS   MAXPODS   REPLICAS   AGE
+inventory-hpa   Deployment/inventory-service   cpu: 163%/50%   2         6         4          92s
+
+PS> kubectl top pods -l app=inventory-service
+NAME                                 CPU(cores)   MEMORY(bytes)
+inventory-service-756f58b6f9-c57qn   196m         60Mi
+inventory-service-756f58b6f9-gw8v4   198m         55Mi
+inventory-service-756f58b6f9-knd7b   194m         107Mi
+inventory-service-756f58b6f9-mrq96   179m         117Mi
+inventory-service-756f58b6f9-r4b7d   134m         33Mi
+inventory-service-756f58b6f9-s6zdq   167m         38Mi
+
+PS> kubectl get hpa inventory-hpa
+NAME            REFERENCE                      TARGETS         MINPODS   MAXPODS   REPLICAS   AGE
+inventory-hpa   Deployment/inventory-service   cpu: 186%/50%   2         6         6          114s
+
+PS> kubectl top pods -l app=inventory-service
+NAME                                 CPU(cores)   MEMORY(bytes)
+inventory-service-756f58b6f9-c57qn   196m         60Mi
+inventory-service-756f58b6f9-gw8v4   198m         55Mi
+inventory-service-756f58b6f9-knd7b   194m         107Mi
+inventory-service-756f58b6f9-mrq96   179m         117Mi
+inventory-service-756f58b6f9-r4b7d   134m         33Mi
+inventory-service-756f58b6f9-s6zdq   167m         38Mi
+
+PS> kubectl get hpa inventory-hpa
+NAME            REFERENCE                      TARGETS         MINPODS   MAXPODS   REPLICAS   AGE
+inventory-hpa   Deployment/inventory-service   cpu: 186%/50%   2         6         6          2m15s
+
+PS> kubectl top pods -l app=inventory-service
+NAME                                 CPU(cores)   MEMORY(bytes)
+inventory-service-756f58b6f9-c57qn   196m         60Mi
+inventory-service-756f58b6f9-gw8v4   198m         55Mi
+inventory-service-756f58b6f9-knd7b   194m         107Mi
+inventory-service-756f58b6f9-mrq96   179m         117Mi
+inventory-service-756f58b6f9-r4b7d   134m         33Mi
+inventory-service-756f58b6f9-s6zdq   167m         38Mi
+
+PS> kubectl get hpa inventory-hpa
+NAME            REFERENCE                      TARGETS         MINPODS   MAXPODS   REPLICAS   AGE
+inventory-hpa   Deployment/inventory-service   cpu: 186%/50%   2         6         6          2m37s
+
+PS> kubectl top pods -l app=inventory-service
+NAME                                 CPU(cores)   MEMORY(bytes)
+inventory-service-756f58b6f9-c57qn   142m         90Mi
+inventory-service-756f58b6f9-gw8v4   150m         96Mi
+inventory-service-756f58b6f9-knd7b   67m          107Mi
+inventory-service-756f58b6f9-mrq96   58m          117Mi
+inventory-service-756f58b6f9-r4b7d   216m         92Mi
+inventory-service-756f58b6f9-s6zdq   202m         97Mi
+
+PS> kubectl get hpa inventory-hpa
+NAME            REFERENCE                      TARGETS        MINPODS   MAXPODS   REPLICAS   AGE
+inventory-hpa   Deployment/inventory-service   cpu: 62%/50%   2         6         6          2m59s
+
+PS> kubectl top pods -l app=inventory-service
+NAME                                 CPU(cores)   MEMORY(bytes)
+inventory-service-756f58b6f9-c57qn   142m         90Mi
+inventory-service-756f58b6f9-gw8v4   150m         96Mi
+inventory-service-756f58b6f9-knd7b   67m          107Mi
+inventory-service-756f58b6f9-mrq96   58m          117Mi
+inventory-service-756f58b6f9-r4b7d   216m         92Mi
+inventory-service-756f58b6f9-s6zdq   202m         97Mi
+
+PS> kubectl get hpa inventory-hpa
+NAME            REFERENCE                      TARGETS        MINPODS   MAXPODS   REPLICAS   AGE
+inventory-hpa   Deployment/inventory-service   cpu: 62%/50%   2         6         6          3m19s
+
+PS> kubectl get pod inventory-load-gen
+NAME                 READY   STATUS      RESTARTS   AGE
+inventory-load-gen   0/1     Completed   0          3m18s
+
+PS> kubectl logs inventory-load-gen
+Verificando el endpoint antes de generar carga...
+Connecting to inventory-service (10.110.152.93:80)
+  HTTP/1.1 200 OK
+  content-length: 71
+  connection: close
+  Content-Type: application/json
+
+writing to stdout
+-                    100% |********************************|    71  0:00:00 ETA
+written to stdout
+{"service":"inventory-service","status":"UP","timestamp":1796702012951}
+Iniciando 20 procesos durante 180 segundos.
+Proceso 8: 735 peticiones completadas.
+Proceso 2: 752 peticiones completadas.
+Proceso 19: 763 peticiones completadas.
+Proceso 18: 727 peticiones completadas.
+Proceso 3: 746 peticiones completadas.
+Proceso 1: 754 peticiones completadas.
+Proceso 10: 750 peticiones completadas.
+Proceso 11: 737 peticiones completadas.
+Proceso 6: 732 peticiones completadas.
+Proceso 17: 744 peticiones completadas.
+Proceso 5: 777 peticiones completadas.
+Proceso 13: 720 peticiones completadas.
+Proceso 16: 740 peticiones completadas.
+Proceso 12: 745 peticiones completadas.
+Proceso 9: 745 peticiones completadas.
+Proceso 15: 751 peticiones completadas.
+Proceso 20: 753 peticiones completadas.
+Proceso 14: 757 peticiones completadas.
+Proceso 7: 772 peticiones completadas.
+Proceso 4: 731 peticiones completadas.
+Carga finalizada sin errores detectados.
+
+PS> kubectl get pods -l app=inventory-service   (al terminar la carga)
+NAME                                 READY   STATUS    RESTARTS   AGE
+inventory-service-756f58b6f9-c57qn   1/1     Running   0          2m18s
+inventory-service-756f58b6f9-gw8v4   1/1     Running   0          2m18s
+inventory-service-756f58b6f9-knd7b   1/1     Running   0          4m57s
+inventory-service-756f58b6f9-mrq96   1/1     Running   0          5m9s
+inventory-service-756f58b6f9-r4b7d   1/1     Running   0          2m2s
+inventory-service-756f58b6f9-s6zdq   1/1     Running   0          2m2s
+
+Maximo de replicas alcanzado durante la carga: 6
+
+
+==================== PASO 6 (cont.) - El HPA reduce las replicas al terminar la carga ====================
+El HPA espera 5 minutos de estabilizacion antes de reducir. Revisando cada 30 s (max. 12 min)...
+
+PS> kubectl get hpa inventory-hpa
+NAME            REFERENCE                      TARGETS        MINPODS   MAXPODS   REPLICAS   AGE
+inventory-hpa   Deployment/inventory-service   cpu: 62%/50%   2         6         6          3m51s
+
+PS> kubectl get hpa inventory-hpa
+NAME            REFERENCE                      TARGETS        MINPODS   MAXPODS   REPLICAS   AGE
+inventory-hpa   Deployment/inventory-service   cpu: 37%/50%   2         6         6          4m21s
+
+PS> kubectl get hpa inventory-hpa
+NAME            REFERENCE                      TARGETS        MINPODS   MAXPODS   REPLICAS   AGE
+inventory-hpa   Deployment/inventory-service   cpu: 37%/50%   2         6         6          4m52s
+
+PS> kubectl get hpa inventory-hpa
+NAME            REFERENCE                      TARGETS       MINPODS   MAXPODS   REPLICAS   AGE
+inventory-hpa   Deployment/inventory-service   cpu: 3%/50%   2         6         6          5m22s
+
+PS> kubectl get hpa inventory-hpa
+NAME            REFERENCE                      TARGETS       MINPODS   MAXPODS   REPLICAS   AGE
+inventory-hpa   Deployment/inventory-service   cpu: 3%/50%   2         6         6          5m52s
+
+PS> kubectl get hpa inventory-hpa
+NAME            REFERENCE                      TARGETS       MINPODS   MAXPODS   REPLICAS   AGE
+inventory-hpa   Deployment/inventory-service   cpu: 2%/50%   2         6         6          6m22s
+
+PS> kubectl get hpa inventory-hpa
+NAME            REFERENCE                      TARGETS       MINPODS   MAXPODS   REPLICAS   AGE
+inventory-hpa   Deployment/inventory-service   cpu: 2%/50%   2         6         6          6m53s
+
+PS> kubectl get hpa inventory-hpa
+NAME            REFERENCE                      TARGETS       MINPODS   MAXPODS   REPLICAS   AGE
+inventory-hpa   Deployment/inventory-service   cpu: 2%/50%   2         6         6          7m24s
+
+PS> kubectl get hpa inventory-hpa
+NAME            REFERENCE                      TARGETS       MINPODS   MAXPODS   REPLICAS   AGE
+inventory-hpa   Deployment/inventory-service   cpu: 2%/50%   2         6         6          7m54s
+
+PS> kubectl get hpa inventory-hpa
+NAME            REFERENCE                      TARGETS       MINPODS   MAXPODS   REPLICAS   AGE
+inventory-hpa   Deployment/inventory-service   cpu: 3%/50%   2         6         6          8m24s
+
+PS> kubectl get hpa inventory-hpa
+NAME            REFERENCE                      TARGETS       MINPODS   MAXPODS   REPLICAS   AGE
+inventory-hpa   Deployment/inventory-service   cpu: 3%/50%   2         6         6          8m55s
+
+PS> kubectl get hpa inventory-hpa
+NAME            REFERENCE                      TARGETS       MINPODS   MAXPODS   REPLICAS   AGE
+inventory-hpa   Deployment/inventory-service   cpu: 3%/50%   2         6         5          9m25s
+
+PS> kubectl get hpa inventory-hpa
+NAME            REFERENCE                      TARGETS       MINPODS   MAXPODS   REPLICAS   AGE
+inventory-hpa   Deployment/inventory-service   cpu: 3%/50%   2         6         5          9m55s
+
+PS> kubectl get hpa inventory-hpa
+NAME            REFERENCE                      TARGETS       MINPODS   MAXPODS   REPLICAS   AGE
+inventory-hpa   Deployment/inventory-service   cpu: 2%/50%   2         6         2          10m
+
+PS> kubectl get hpa inventory-hpa --watch   (salida capturada en segundo plano)
+NAME            REFERENCE                      TARGETS       MINPODS   MAXPODS   REPLICAS   AGE
+inventory-hpa   Deployment/inventory-service   cpu: 5%/50%   2         6         2          0s
+inventory-hpa   Deployment/inventory-service   cpu: 163%/50%   2         6         2          62s
+inventory-hpa   Deployment/inventory-service   cpu: 163%/50%   2         6         4          78s
+inventory-hpa   Deployment/inventory-service   cpu: 163%/50%   2         6         6          94s
+inventory-hpa   Deployment/inventory-service   cpu: 186%/50%   2         6         6          110s
+inventory-hpa   Deployment/inventory-service   cpu: 62%/50%    2         6         6          2m53s
+inventory-hpa   Deployment/inventory-service   cpu: 37%/50%    2         6         6          3m54s
+inventory-hpa   Deployment/inventory-service   cpu: 3%/50%     2         6         6          4m55s
+inventory-hpa   Deployment/inventory-service   cpu: 2%/50%     2         6         6          5m56s
+inventory-hpa   Deployment/inventory-service   cpu: 2%/50%     2         6         6          7m43s
+inventory-hpa   Deployment/inventory-service   cpu: 3%/50%     2         6         6          7m59s
+inventory-hpa   Deployment/inventory-service   cpu: 3%/50%     2         6         6          8m44s
+inventory-hpa   Deployment/inventory-service   cpu: 3%/50%     2         6         5          9m
+inventory-hpa   Deployment/inventory-service   cpu: 3%/50%     2         6         5          9m46s
+inventory-hpa   Deployment/inventory-service   cpu: 2%/50%     2         6         2          10m
+
+PS> kubectl get pods -l app=inventory-service --watch   (salida capturada en segundo plano)
+NAME                                 READY   STATUS    RESTARTS   AGE
+inventory-service-756f58b6f9-knd7b   1/1     Running   0          97s
+inventory-service-756f58b6f9-mrq96   1/1     Running   0          109s
+inventory-service-756f58b6f9-gw8v4   0/1     Pending   0          0s
+inventory-service-756f58b6f9-c57qn   0/1     Pending   0          1s
+inventory-service-756f58b6f9-gw8v4   0/1     Pending   0          1s
+inventory-service-756f58b6f9-c57qn   0/1     Pending   0          2s
+inventory-service-756f58b6f9-gw8v4   0/1     ContainerCreating   0          2s
+inventory-service-756f58b6f9-c57qn   0/1     ContainerCreating   0          2s
+inventory-service-756f58b6f9-gw8v4   0/1     ContainerCreating   0          7s
+inventory-service-756f58b6f9-c57qn   0/1     ContainerCreating   0          8s
+inventory-service-756f58b6f9-gw8v4   0/1     Running             0          12s
+inventory-service-756f58b6f9-c57qn   0/1     Running             0          14s
+inventory-service-756f58b6f9-gw8v4   0/1     Running             0          15s
+inventory-service-756f58b6f9-c57qn   0/1     Running             0          15s
+inventory-service-756f58b6f9-s6zdq   0/1     Pending             0          0s
+inventory-service-756f58b6f9-r4b7d   0/1     Pending             0          1s
+inventory-service-756f58b6f9-s6zdq   0/1     Pending             0          1s
+inventory-service-756f58b6f9-r4b7d   0/1     Pending             0          1s
+inventory-service-756f58b6f9-s6zdq   0/1     ContainerCreating   0          2s
+inventory-service-756f58b6f9-r4b7d   0/1     ContainerCreating   0          3s
+inventory-service-756f58b6f9-s6zdq   0/1     ContainerCreating   0          10s
+inventory-service-756f58b6f9-r4b7d   0/1     ContainerCreating   0          11s
+inventory-service-756f58b6f9-s6zdq   0/1     Running             0          17s
+inventory-service-756f58b6f9-s6zdq   0/1     Running             0          19s
+inventory-service-756f58b6f9-r4b7d   0/1     Running             0          23s
+inventory-service-756f58b6f9-r4b7d   0/1     Running             0          26s
+inventory-service-756f58b6f9-gw8v4   0/1     Running             0          56s
+inventory-service-756f58b6f9-gw8v4   1/1     Running             0          56s
+inventory-service-756f58b6f9-c57qn   0/1     Running             0          57s
+inventory-service-756f58b6f9-c57qn   1/1     Running             0          58s
+inventory-service-756f58b6f9-s6zdq   0/1     Running             0          49s
+inventory-service-756f58b6f9-s6zdq   1/1     Running             0          49s
+inventory-service-756f58b6f9-r4b7d   0/1     Running             0          53s
+inventory-service-756f58b6f9-r4b7d   1/1     Running             0          53s
+inventory-service-756f58b6f9-s6zdq   1/1     Terminating         0          7m27s
+inventory-service-756f58b6f9-s6zdq   1/1     Terminating         0          7m27s
+inventory-service-756f58b6f9-s6zdq   0/1     Error               0          7m29s
+inventory-service-756f58b6f9-s6zdq   0/1     Error               0          7m29s
+inventory-service-756f58b6f9-s6zdq   0/1     Error               0          7m29s
+inventory-service-756f58b6f9-r4b7d   1/1     Terminating         0          8m28s
+inventory-service-756f58b6f9-c57qn   1/1     Terminating         0          8m44s
+inventory-service-756f58b6f9-gw8v4   1/1     Terminating         0          8m44s
+inventory-service-756f58b6f9-r4b7d   1/1     Terminating         0          8m28s
+inventory-service-756f58b6f9-c57qn   1/1     Terminating         0          8m44s
+inventory-service-756f58b6f9-gw8v4   1/1     Terminating         0          8m45s
+inventory-service-756f58b6f9-gw8v4   0/1     Error               0          8m47s
+inventory-service-756f58b6f9-r4b7d   0/1     Error               0          8m31s
+inventory-service-756f58b6f9-c57qn   0/1     Error               0          8m47s
+inventory-service-756f58b6f9-r4b7d   0/1     Error               0          8m31s
+inventory-service-756f58b6f9-c57qn   0/1     Error               0          8m47s
+inventory-service-756f58b6f9-c57qn   0/1     Error               0          8m47s
+inventory-service-756f58b6f9-gw8v4   0/1     Error               0          8m47s
+inventory-service-756f58b6f9-gw8v4   0/1     Error               0          8m47s
+inventory-service-756f58b6f9-gw8v4   0/1     Error               0          8m47s
+inventory-service-756f58b6f9-r4b7d   0/1     Error               0          8m31s
+inventory-service-756f58b6f9-r4b7d   0/1     Error               0          8m31s
+
+PS> kubectl describe hpa inventory-hpa
+Name:                                                  inventory-hpa
+Namespace:                                             default
+Labels:                                                <none>
+Annotations:                                           <none>
+CreationTimestamp:                                     Mon, 07 Dec 2026 21:53:27 -0600
+Reference:                                             Deployment/inventory-service
+Metrics:                                               ( current / target )
+  resource cpu on pods  (as a percentage of request):  2% (2m) / 50%
+Min replicas:                                          2
+Max replicas:                                          6
+Deployment pods:                                       2 current / 2 desired
+Conditions:
+  Type            Status  Reason            Message
+  ----            ------  ------            -------
+  AbleToScale     True    ReadyForNewScale  recommended size matches current size
+  ScalingActive   True    ValidMetricFound  the HPA was able to successfully calculate a replica count from cpu resource utilization (percentage of request)
+  ScalingLimited  True    TooFewReplicas    the desired replica count is less than the minimum replica count
+  ScaledToZero    False   NotScaledToZero   the HPA controller did not scale the workload to zero
+Events:
+  Type    Reason             Age    From                       Message
+  ----    ------             ----   ----                       -------
+  Normal  SuccessfulRescale  9m26s  horizontal-pod-autoscaler  New size: 4; reason: cpu resource utilization (percentage of request) above target
+  Normal  SuccessfulRescale  9m10s  horizontal-pod-autoscaler  New size: 6; reason: cpu resource utilization (percentage of request) above target
+  Normal  SuccessfulRescale  104s   horizontal-pod-autoscaler  New size: 5; reason: All metrics below target
+  Normal  SuccessfulRescale  42s    horizontal-pod-autoscaler  New size: 2; reason: All metrics below target
+
+PS> kubectl get pods
+NAME                                 READY   STATUS      RESTARTS      AGE
+catalog-service-bc966789d-68zq6      1/1     Running     2 (12m ago)   22h
+core-demo-quarkus-dddcfc8fb-2mbk6    1/1     Running     1 (12m ago)   13h
+core-demo-quarkus-dddcfc8fb-mslst    1/1     Running     1 (12m ago)   13h
+inventory-load-gen                   0/1     Completed   0             10m
+inventory-service-756f58b6f9-knd7b   1/1     Running     0             12m
+inventory-service-756f58b6f9-mrq96   1/1     Running     0             12m
+
+PS> kubectl get configmap,secret,hpa
+NAME                         DATA   AGE
+configmap/inventory-config   3      12m
+configmap/kube-root-ca.crt   1      21d
+
+NAME                       TYPE     DATA   AGE
+secret/inventory-secrets   Opaque   2      12m
+
+NAME                                                REFERENCE                      TARGETS       MINPODS   MAXPODS   REPLICAS   AGE
+horizontalpodautoscaler.autoscaling/inventory-hpa   Deployment/inventory-service   cpu: 2%/50%   2         6         2          10m
+
+
+==================== RESULTADO ====================
+VERIFICACION AUTOMATICA - LABORATORIO 2.3
+Fecha: 2026-12-07 22:03:55
+
+[OK]    1.  ConfigMap inventory-config (3 datos) y Secret inventory-secrets (Opaque, 2 datos)
+[OK]    3.  Variables inyectadas: APP_ENVIRONMENT, INVENTORY_DB_HOST, LOG_LEVEL y DB_PASSWORD
+[OK]    4.  Metrics Server activo: kubectl top pods muestra CPU de los Pods
+[OK]    5.  HPA inventory-hpa leyendo CPU (TARGETS x%/50%, min 2, max 6)
+[OK]    6a. Generador: HTTP 200 inicial, 'Carga finalizada sin errores detectados' y estado Completed
+[OK]    6b. HPA escalo por encima de 2 replicas bajo carga (maximo: 6)
+[OK]    7.  HPA regreso a 2 replicas despues de la estabilizacion
+=====================================================================
+ TOMA TUS CAPTURAS AHORA (lista en entrega-lab-2.3\capturas\LEEME.md).
+=====================================================================

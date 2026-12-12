@@ -1,0 +1,11 @@
+﻿VERIFICACION AUTOMATICA - LABORATORIO 2.3
+Fecha: 2026-12-07 22:03:55
+
+[OK]    1.  ConfigMap inventory-config (3 datos) y Secret inventory-secrets (Opaque, 2 datos)
+[OK]    3.  Variables inyectadas: APP_ENVIRONMENT, INVENTORY_DB_HOST, LOG_LEVEL y DB_PASSWORD
+[OK]    4.  Metrics Server activo: kubectl top pods muestra CPU de los Pods
+[OK]    5.  HPA inventory-hpa leyendo CPU (TARGETS x%/50%, min 2, max 6)
+[OK]    6a. Generador: HTTP 200 inicial, 'Carga finalizada sin errores detectados' y estado Completed
+[OK]    6b. HPA escalo por encima de 2 replicas bajo carga (maximo: 6)
+[OK]    7.  HPA regreso a 2 replicas despues de la estabilizacion
+

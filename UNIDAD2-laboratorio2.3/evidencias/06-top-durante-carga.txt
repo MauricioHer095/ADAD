@@ -1,0 +1,101 @@
+﻿PS> kubectl top pods -l app=inventory-service
+NAME                                 CPU(cores)   MEMORY(bytes)   
+inventory-service-756f58b6f9-knd7b   5m           75Mi            
+inventory-service-756f58b6f9-mrq96   5m           74Mi            
+
+PS> kubectl get hpa inventory-hpa
+NAME            REFERENCE                      TARGETS       MINPODS   MAXPODS   REPLICAS   AGE
+inventory-hpa   Deployment/inventory-service   cpu: 5%/50%   2         6         2          26s
+
+PS> kubectl top pods -l app=inventory-service
+NAME                                 CPU(cores)   MEMORY(bytes)   
+inventory-service-756f58b6f9-knd7b   5m           75Mi            
+inventory-service-756f58b6f9-mrq96   5m           74Mi            
+
+PS> kubectl get hpa inventory-hpa
+NAME            REFERENCE                      TARGETS       MINPODS   MAXPODS   REPLICAS   AGE
+inventory-hpa   Deployment/inventory-service   cpu: 5%/50%   2         6         2          48s
+
+PS> kubectl top pods -l app=inventory-service
+NAME                                 CPU(cores)   MEMORY(bytes)   
+inventory-service-756f58b6f9-knd7b   145m         99Mi            
+inventory-service-756f58b6f9-mrq96   181m         108Mi           
+
+PS> kubectl get hpa inventory-hpa
+NAME            REFERENCE                      TARGETS         MINPODS   MAXPODS   REPLICAS   AGE
+inventory-hpa   Deployment/inventory-service   cpu: 163%/50%   2         6         2          70s
+
+PS> kubectl top pods -l app=inventory-service
+NAME                                 CPU(cores)   MEMORY(bytes)   
+inventory-service-756f58b6f9-knd7b   145m         99Mi            
+inventory-service-756f58b6f9-mrq96   181m         108Mi           
+
+PS> kubectl get hpa inventory-hpa
+NAME            REFERENCE                      TARGETS         MINPODS   MAXPODS   REPLICAS   AGE
+inventory-hpa   Deployment/inventory-service   cpu: 163%/50%   2         6         4          92s
+
+PS> kubectl top pods -l app=inventory-service
+NAME                                 CPU(cores)   MEMORY(bytes)   
+inventory-service-756f58b6f9-c57qn   196m         60Mi            
+inventory-service-756f58b6f9-gw8v4   198m         55Mi            
+inventory-service-756f58b6f9-knd7b   194m         107Mi           
+inventory-service-756f58b6f9-mrq96   179m         117Mi           
+inventory-service-756f58b6f9-r4b7d   134m         33Mi            
+inventory-service-756f58b6f9-s6zdq   167m         38Mi            
+
+PS> kubectl get hpa inventory-hpa
+NAME            REFERENCE                      TARGETS         MINPODS   MAXPODS   REPLICAS   AGE
+inventory-hpa   Deployment/inventory-service   cpu: 186%/50%   2         6         6          114s
+
+PS> kubectl top pods -l app=inventory-service
+NAME                                 CPU(cores)   MEMORY(bytes)   
+inventory-service-756f58b6f9-c57qn   196m         60Mi            
+inventory-service-756f58b6f9-gw8v4   198m         55Mi            
+inventory-service-756f58b6f9-knd7b   194m         107Mi           
+inventory-service-756f58b6f9-mrq96   179m         117Mi           
+inventory-service-756f58b6f9-r4b7d   134m         33Mi            
+inventory-service-756f58b6f9-s6zdq   167m         38Mi            
+
+PS> kubectl get hpa inventory-hpa
+NAME            REFERENCE                      TARGETS         MINPODS   MAXPODS   REPLICAS   AGE
+inventory-hpa   Deployment/inventory-service   cpu: 186%/50%   2         6         6          2m15s
+
+PS> kubectl top pods -l app=inventory-service
+NAME                                 CPU(cores)   MEMORY(bytes)   
+inventory-service-756f58b6f9-c57qn   196m         60Mi            
+inventory-service-756f58b6f9-gw8v4   198m         55Mi            
+inventory-service-756f58b6f9-knd7b   194m         107Mi           
+inventory-service-756f58b6f9-mrq96   179m         117Mi           
+inventory-service-756f58b6f9-r4b7d   134m         33Mi            
+inventory-service-756f58b6f9-s6zdq   167m         38Mi            
+
+PS> kubectl get hpa inventory-hpa
+NAME            REFERENCE                      TARGETS         MINPODS   MAXPODS   REPLICAS   AGE
+inventory-hpa   Deployment/inventory-service   cpu: 186%/50%   2         6         6          2m37s
+
+PS> kubectl top pods -l app=inventory-service
+NAME                                 CPU(cores)   MEMORY(bytes)   
+inventory-service-756f58b6f9-c57qn   142m         90Mi            
+inventory-service-756f58b6f9-gw8v4   150m         96Mi            
+inventory-service-756f58b6f9-knd7b   67m          107Mi           
+inventory-service-756f58b6f9-mrq96   58m          117Mi           
+inventory-service-756f58b6f9-r4b7d   216m         92Mi            
+inventory-service-756f58b6f9-s6zdq   202m         97Mi            
+
+PS> kubectl get hpa inventory-hpa
+NAME            REFERENCE                      TARGETS        MINPODS   MAXPODS   REPLICAS   AGE
+inventory-hpa   Deployment/inventory-service   cpu: 62%/50%   2         6         6          2m59s
+
+PS> kubectl top pods -l app=inventory-service
+NAME                                 CPU(cores)   MEMORY(bytes)   
+inventory-service-756f58b6f9-c57qn   142m         90Mi            
+inventory-service-756f58b6f9-gw8v4   150m         96Mi            
+inventory-service-756f58b6f9-knd7b   67m          107Mi           
+inventory-service-756f58b6f9-mrq96   58m          117Mi           
+inventory-service-756f58b6f9-r4b7d   216m         92Mi            
+inventory-service-756f58b6f9-s6zdq   202m         97Mi            
+
+PS> kubectl get hpa inventory-hpa
+NAME            REFERENCE                      TARGETS        MINPODS   MAXPODS   REPLICAS   AGE
+inventory-hpa   Deployment/inventory-service   cpu: 62%/50%   2         6         6          3m19s
+

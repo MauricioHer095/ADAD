@@ -1,0 +1,30 @@
+﻿PS> Select-String "env:|configMapKeyRef|secretKeyRef|- name:" k8s\deployment-service.yaml   (lo que cambio en el YAML)
+25:      - name: inventory-service
+33:        env:
+34:        - name: APP_ENVIRONMENT
+36:            configMapKeyRef:
+39:        - name: INVENTORY_DB_HOST
+41:            configMapKeyRef:
+44:        - name: LOG_LEVEL
+46:            configMapKeyRef:
+49:        - name: DB_PASSWORD
+51:            secretKeyRef:
+
+PS> kubectl apply -f k8s\deployment-service.yaml
+deployment.apps/inventory-service configured
+service/inventory-service unchanged
+
+PS> kubectl rollout status deployment/inventory-service --timeout=300s
+Waiting for deployment "inventory-service" rollout to finish: 1 out of 2 new replicas have been updated...
+Waiting for deployment "inventory-service" rollout to finish: 1 out of 2 new replicas have been updated...
+Waiting for deployment "inventory-service" rollout to finish: 1 out of 2 new replicas have been updated...
+Waiting for deployment "inventory-service" rollout to finish: 1 old replicas are pending termination...
+Waiting for deployment "inventory-service" rollout to finish: 1 old replicas are pending termination...
+Waiting for deployment "inventory-service" rollout to finish: 1 old replicas are pending termination...
+deployment "inventory-service" successfully rolled out
+
+PS> kubectl get pods -l app=inventory-service
+NAME                                 READY   STATUS    RESTARTS   AGE
+inventory-service-756f58b6f9-knd7b   1/1     Running   0          16s
+inventory-service-756f58b6f9-mrq96   1/1     Running   0          28s
+

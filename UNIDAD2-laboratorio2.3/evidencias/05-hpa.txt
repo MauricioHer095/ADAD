@@ -1,0 +1,27 @@
+﻿PS> Get-Content k8s\hpa.yaml
+apiVersion: autoscaling/v2
+kind: HorizontalPodAutoscaler
+metadata:
+  name: inventory-hpa
+spec:
+  scaleTargetRef:
+    apiVersion: apps/v1
+    kind: Deployment
+    name: inventory-service
+  minReplicas: 2
+  maxReplicas: 6
+  metrics:
+  - type: Resource
+    resource:
+      name: cpu
+      target:
+        type: Utilization
+        averageUtilization: 50  # Escala cuando CPU > 50% del request (100m)
+
+PS> kubectl apply -f k8s\hpa.yaml
+horizontalpodautoscaler.autoscaling/inventory-hpa created
+
+PS> kubectl get hpa inventory-hpa
+NAME            REFERENCE                      TARGETS       MINPODS   MAXPODS   REPLICAS   AGE
+inventory-hpa   Deployment/inventory-service   cpu: 5%/50%   2         6         2          0s
+

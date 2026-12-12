@@ -1,0 +1,55 @@
+﻿PS> kubectl create -f k8s\load-generator.yaml
+pod/inventory-load-gen created
+
+PS> kubectl wait --for=condition=Ready pod/inventory-load-gen --timeout=90s
+pod/inventory-load-gen condition met
+
+PS> kubectl get pod inventory-load-gen
+NAME                 READY   STATUS      RESTARTS   AGE
+inventory-load-gen   0/1     Completed   0          3m18s
+
+PS> kubectl logs inventory-load-gen
+Verificando el endpoint antes de generar carga...
+Connecting to inventory-service (10.110.152.93:80)
+  HTTP/1.1 200 OK
+  content-length: 71
+  connection: close
+  Content-Type: application/json
+  
+writing to stdout
+-                    100% |********************************|    71  0:00:00 ETA
+written to stdout
+{"service":"inventory-service","status":"UP","timestamp":1796702012951}
+Iniciando 20 procesos durante 180 segundos.
+Proceso 8: 735 peticiones completadas.
+Proceso 2: 752 peticiones completadas.
+Proceso 19: 763 peticiones completadas.
+Proceso 18: 727 peticiones completadas.
+Proceso 3: 746 peticiones completadas.
+Proceso 1: 754 peticiones completadas.
+Proceso 10: 750 peticiones completadas.
+Proceso 11: 737 peticiones completadas.
+Proceso 6: 732 peticiones completadas.
+Proceso 17: 744 peticiones completadas.
+Proceso 5: 777 peticiones completadas.
+Proceso 13: 720 peticiones completadas.
+Proceso 16: 740 peticiones completadas.
+Proceso 12: 745 peticiones completadas.
+Proceso 9: 745 peticiones completadas.
+Proceso 15: 751 peticiones completadas.
+Proceso 20: 753 peticiones completadas.
+Proceso 14: 757 peticiones completadas.
+Proceso 7: 772 peticiones completadas.
+Proceso 4: 731 peticiones completadas.
+Carga finalizada sin errores detectados.
+
+PS> kubectl get pods -l app=inventory-service   (al terminar la carga)
+NAME                                 READY   STATUS    RESTARTS   AGE
+inventory-service-756f58b6f9-c57qn   1/1     Running   0          2m18s
+inventory-service-756f58b6f9-gw8v4   1/1     Running   0          2m18s
+inventory-service-756f58b6f9-knd7b   1/1     Running   0          4m57s
+inventory-service-756f58b6f9-mrq96   1/1     Running   0          5m9s
+inventory-service-756f58b6f9-r4b7d   1/1     Running   0          2m2s
+inventory-service-756f58b6f9-s6zdq   1/1     Running   0          2m2s
+
+Maximo de replicas alcanzado durante la carga: 6

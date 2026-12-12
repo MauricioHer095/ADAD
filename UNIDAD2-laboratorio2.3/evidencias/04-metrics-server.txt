@@ -1,0 +1,17 @@
+﻿PS> minikube addons enable metrics-server
+* metrics-server is an addon maintained by Kubernetes. For any concerns contact minikube on GitHub.
+You can view the list of minikube maintainers at: https://github.com/kubernetes/minikube/blob/master/OWNERS
+  - Using image registry.k8s.io/metrics-server/metrics-server:v0.9.0
+* The 'metrics-server' addon is enabled
+
+PS> kubectl get pods -n kube-system | Select-String "metrics-server"
+metrics-server-768f9f6999-vwb7s    1/1     Running   0               79s
+
+PS> kubectl top pods
+NAME                                 CPU(cores)   MEMORY(bytes)   
+catalog-service-bc966789d-68zq6      5m           112Mi           
+core-demo-quarkus-dddcfc8fb-2mbk6    1m           62Mi            
+core-demo-quarkus-dddcfc8fb-mslst    1m           64Mi            
+inventory-service-756f58b6f9-knd7b   5m           75Mi            
+inventory-service-756f58b6f9-mrq96   5m           74Mi            
+

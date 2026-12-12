@@ -1,0 +1,104 @@
+﻿El HPA espera 5 minutos de estabilizacion antes de reducir. Revisando cada 30 s (max. 12 min)...
+PS> kubectl get hpa inventory-hpa
+NAME            REFERENCE                      TARGETS        MINPODS   MAXPODS   REPLICAS   AGE
+inventory-hpa   Deployment/inventory-service   cpu: 62%/50%   2         6         6          3m51s
+
+PS> kubectl get hpa inventory-hpa
+NAME            REFERENCE                      TARGETS        MINPODS   MAXPODS   REPLICAS   AGE
+inventory-hpa   Deployment/inventory-service   cpu: 37%/50%   2         6         6          4m21s
+
+PS> kubectl get hpa inventory-hpa
+NAME            REFERENCE                      TARGETS        MINPODS   MAXPODS   REPLICAS   AGE
+inventory-hpa   Deployment/inventory-service   cpu: 37%/50%   2         6         6          4m52s
+
+PS> kubectl get hpa inventory-hpa
+NAME            REFERENCE                      TARGETS       MINPODS   MAXPODS   REPLICAS   AGE
+inventory-hpa   Deployment/inventory-service   cpu: 3%/50%   2         6         6          5m22s
+
+PS> kubectl get hpa inventory-hpa
+NAME            REFERENCE                      TARGETS       MINPODS   MAXPODS   REPLICAS   AGE
+inventory-hpa   Deployment/inventory-service   cpu: 3%/50%   2         6         6          5m52s
+
+PS> kubectl get hpa inventory-hpa
+NAME            REFERENCE                      TARGETS       MINPODS   MAXPODS   REPLICAS   AGE
+inventory-hpa   Deployment/inventory-service   cpu: 2%/50%   2         6         6          6m22s
+
+PS> kubectl get hpa inventory-hpa
+NAME            REFERENCE                      TARGETS       MINPODS   MAXPODS   REPLICAS   AGE
+inventory-hpa   Deployment/inventory-service   cpu: 2%/50%   2         6         6          6m53s
+
+PS> kubectl get hpa inventory-hpa
+NAME            REFERENCE                      TARGETS       MINPODS   MAXPODS   REPLICAS   AGE
+inventory-hpa   Deployment/inventory-service   cpu: 2%/50%   2         6         6          7m24s
+
+PS> kubectl get hpa inventory-hpa
+NAME            REFERENCE                      TARGETS       MINPODS   MAXPODS   REPLICAS   AGE
+inventory-hpa   Deployment/inventory-service   cpu: 2%/50%   2         6         6          7m54s
+
+PS> kubectl get hpa inventory-hpa
+NAME            REFERENCE                      TARGETS       MINPODS   MAXPODS   REPLICAS   AGE
+inventory-hpa   Deployment/inventory-service   cpu: 3%/50%   2         6         6          8m24s
+
+PS> kubectl get hpa inventory-hpa
+NAME            REFERENCE                      TARGETS       MINPODS   MAXPODS   REPLICAS   AGE
+inventory-hpa   Deployment/inventory-service   cpu: 3%/50%   2         6         6          8m55s
+
+PS> kubectl get hpa inventory-hpa
+NAME            REFERENCE                      TARGETS       MINPODS   MAXPODS   REPLICAS   AGE
+inventory-hpa   Deployment/inventory-service   cpu: 3%/50%   2         6         5          9m25s
+
+PS> kubectl get hpa inventory-hpa
+NAME            REFERENCE                      TARGETS       MINPODS   MAXPODS   REPLICAS   AGE
+inventory-hpa   Deployment/inventory-service   cpu: 3%/50%   2         6         5          9m55s
+
+PS> kubectl get hpa inventory-hpa
+NAME            REFERENCE                      TARGETS       MINPODS   MAXPODS   REPLICAS   AGE
+inventory-hpa   Deployment/inventory-service   cpu: 2%/50%   2         6         2          10m
+
+PS> kubectl describe hpa inventory-hpa
+Name:                                                  inventory-hpa
+Namespace:                                             default
+Labels:                                                <none>
+Annotations:                                           <none>
+CreationTimestamp:                                     Mon, 07 Dec 2026 21:53:27 -0600
+Reference:                                             Deployment/inventory-service
+Metrics:                                               ( current / target )
+  resource cpu on pods  (as a percentage of request):  2% (2m) / 50%
+Min replicas:                                          2
+Max replicas:                                          6
+Deployment pods:                                       2 current / 2 desired
+Conditions:
+  Type            Status  Reason            Message
+  ----            ------  ------            -------
+  AbleToScale     True    ReadyForNewScale  recommended size matches current size
+  ScalingActive   True    ValidMetricFound  the HPA was able to successfully calculate a replica count from cpu resource utilization (percentage of request)
+  ScalingLimited  True    TooFewReplicas    the desired replica count is less than the minimum replica count
+  ScaledToZero    False   NotScaledToZero   the HPA controller did not scale the workload to zero
+Events:
+  Type    Reason             Age    From                       Message
+  ----    ------             ----   ----                       -------
+  Normal  SuccessfulRescale  9m26s  horizontal-pod-autoscaler  New size: 4; reason: cpu resource utilization (percentage of request) above target
+  Normal  SuccessfulRescale  9m10s  horizontal-pod-autoscaler  New size: 6; reason: cpu resource utilization (percentage of request) above target
+  Normal  SuccessfulRescale  104s   horizontal-pod-autoscaler  New size: 5; reason: All metrics below target
+  Normal  SuccessfulRescale  42s    horizontal-pod-autoscaler  New size: 2; reason: All metrics below target
+
+PS> kubectl get pods
+NAME                                 READY   STATUS      RESTARTS      AGE
+catalog-service-bc966789d-68zq6      1/1     Running     2 (12m ago)   22h
+core-demo-quarkus-dddcfc8fb-2mbk6    1/1     Running     1 (12m ago)   13h
+core-demo-quarkus-dddcfc8fb-mslst    1/1     Running     1 (12m ago)   13h
+inventory-load-gen                   0/1     Completed   0             10m
+inventory-service-756f58b6f9-knd7b   1/1     Running     0             12m
+inventory-service-756f58b6f9-mrq96   1/1     Running     0             12m
+
+PS> kubectl get configmap,secret,hpa
+NAME                         DATA   AGE
+configmap/inventory-config   3      12m
+configmap/kube-root-ca.crt   1      21d
+
+NAME                       TYPE     DATA   AGE
+secret/inventory-secrets   Opaque   2      12m
+
+NAME                                                REFERENCE                      TARGETS       MINPODS   MAXPODS   REPLICAS   AGE
+horizontalpodautoscaler.autoscaling/inventory-hpa   Deployment/inventory-service   cpu: 2%/50%   2         6         2          10m
+

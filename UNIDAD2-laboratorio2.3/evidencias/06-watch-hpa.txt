@@ -1,0 +1,16 @@
+NAME            REFERENCE                      TARGETS       MINPODS   MAXPODS   REPLICAS   AGE
+inventory-hpa   Deployment/inventory-service   cpu: 5%/50%   2         6         2          0s
+inventory-hpa   Deployment/inventory-service   cpu: 163%/50%   2         6         2          62s
+inventory-hpa   Deployment/inventory-service   cpu: 163%/50%   2         6         4          78s
+inventory-hpa   Deployment/inventory-service   cpu: 163%/50%   2         6         6          94s
+inventory-hpa   Deployment/inventory-service   cpu: 186%/50%   2         6         6          110s
+inventory-hpa   Deployment/inventory-service   cpu: 62%/50%    2         6         6          2m53s
+inventory-hpa   Deployment/inventory-service   cpu: 37%/50%    2         6         6          3m54s
+inventory-hpa   Deployment/inventory-service   cpu: 3%/50%     2         6         6          4m55s
+inventory-hpa   Deployment/inventory-service   cpu: 2%/50%     2         6         6          5m56s
+inventory-hpa   Deployment/inventory-service   cpu: 2%/50%     2         6         6          7m43s
+inventory-hpa   Deployment/inventory-service   cpu: 3%/50%     2         6         6          7m59s
+inventory-hpa   Deployment/inventory-service   cpu: 3%/50%     2         6         6          8m44s
+inventory-hpa   Deployment/inventory-service   cpu: 3%/50%     2         6         5          9m
+inventory-hpa   Deployment/inventory-service   cpu: 3%/50%     2         6         5          9m46s
+inventory-hpa   Deployment/inventory-service   cpu: 2%/50%     2         6         2          10m
