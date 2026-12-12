@@ -1,0 +1,46 @@
+﻿LABORATORIO 2.3 - CONFIGURACION EXTERNA Y ESCALAMIENTO AUTOMATICO
+Mauricio Hernández Aguilar
+
+En esta practica segui trabajando con el inventory-service del laboratorio 2.2. Lo
+primero fue sacar la configuracion del codigo. Hice un ConfigMap con los datos que no
+son secretos (el ambiente, el host de la base de datos y el nivel de log) y un Secret
+con la contrasena de la base de datos y una API key. Despues agregue esas variables al
+Deployment y, al aplicarlo, Kubernetes recreo los pods con un rolling update. Con
+kubectl exec revise que dentro del contenedor ya estuvieran APP_ENVIRONMENT,
+INVENTORY_DB_HOST, LOG_LEVEL y DB_PASSWORD. La imagen siguio siendo la misma 1.0.0,
+asi que no tuve que recompilar nada.
+
+Algo que me llamo la atencion es que el Secret no esta cifrado, solo esta en base64.
+Cualquiera que pueda leerlo lo decodifica facilmente, asi que en un entorno real
+habria que cifrarlo en etcd y limitar quien tiene acceso.
+
+La segunda parte fue el escalamiento. Active Metrics Server para que Kubernetes pudiera
+medir la CPU de los pods (con kubectl top pods ya se veia el consumo) y cree un HPA
+con minimo 2 replicas, maximo 6 y un objetivo de 50% de CPU sobre el request de 100m.
+Para probarlo lance un pod con busybox que manda peticiones al servicio con 20
+procesos durante 3 minutos.
+
+Con la carga, la CPU de los pods subio a mas del 200% del objetivo y el HPA paso de 2 a
+4 y luego a 6 replicas sin que yo hiciera nada. El generador hizo cerca de 15,000
+peticiones y termino con "Carga finalizada sin errores detectados". Cuando acabo la
+carga, el HPA espero unos 5 minutos (la ventana de estabilizacion) y regreso a 2
+replicas. Todo eso se ve en los eventos de kubectl describe hpa.
+
+En una de las repeticiones el generador si marco peticiones fallidas por timeout. Mi
+Minikube solo tiene 2 CPU y los pods se saturaron mientras el HPA levantaba los
+nuevos, que todavia no recibian trafico porque no pasaban su readinessProbe. Uno de
+los pods se reinicio una vez porque su livenessProbe no respondio a tiempo, pero
+Kubernetes lo recupero solo. El HPA escalo igual. Me sirvio para entender que escalar
+no es instantaneo y que conviene dejar margen de recursos.
+
+En resumen, ahora el servicio usa la misma imagen para cualquier ambiente porque la
+configuracion vive fuera del codigo, y aguanta picos de trafico porque Kubernetes
+agrega y quita pods segun la carga.
+
+Que hay en esta carpeta
+  codigo\k8s\     los YAML del ConfigMap/Secret, el Deployment, el HPA y el generador
+  scripts\        EJECUTAR-LAB-2.3.cmd (corre todo y verifica) y CORRIDA-CMD-LAB-2.3.cmd
+  evidencias\     la salida de cada paso y resultados-lab-2.3.txt con todo en [OK]
+  capturas\       las 7 capturas de la corrida
+  comandos-lab-2.3.txt                    los comandos para correrlo a mano
+  explicacion-y-preguntas-lab-2.3.txt     explicacion por paso y posibles preguntas
