@@ -36,11 +36,3 @@ no es instantaneo y que conviene dejar margen de recursos.
 En resumen, ahora el servicio usa la misma imagen para cualquier ambiente porque la
 configuracion vive fuera del codigo, y aguanta picos de trafico porque Kubernetes
 agrega y quita pods segun la carga.
-
-Que hay en esta carpeta
-  codigo\k8s\     los YAML del ConfigMap/Secret, el Deployment, el HPA y el generador
-  scripts\        EJECUTAR-LAB-2.3.cmd (corre todo y verifica) y CORRIDA-CMD-LAB-2.3.cmd
-  evidencias\     la salida de cada paso y resultados-lab-2.3.txt con todo en [OK]
-  capturas\       las 7 capturas de la corrida
-  comandos-lab-2.3.txt                    los comandos para correrlo a mano
-  explicacion-y-preguntas-lab-2.3.txt     explicacion por paso y posibles preguntas
